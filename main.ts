@@ -1,33 +1,32 @@
-import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
-import { join } from "node:path";
+// Alarm clock, one line only.
+// The clock rang, the pillow filed a noise complaint, and the law said stop.
+// This program writes that line — exactly, with no trailing newline —
+// to $MAKEFUN_OUTPUT_DIR/entry.txt.
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The alarm clock's excuse, spoken in its own voice.
-const EXCUSE =
+// All paths anchor to this file's folder; the working directory is irrelevant.
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+
+const configuredDir = process.env.MAKEFUN_OUTPUT_DIR;
+if (!configuredDir) {
+  throw new Error("MAKEFUN_OUTPUT_DIR is not set");
+}
+const outDir = resolve(scriptDir, configuredDir);
+
+const punchline =
   "I rang. Your pillow filed a noise complaint, so legally I had to stop.";
 
-function safeChmod(target: string, mode: number): void {
-  try {
-    chmodSync(target, mode);
-  } catch {
-    // A chmod failure must never stop the run; the file is still written.
-  }
-}
-
-function main(): void {
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR;
-  if (!outDir) {
-    throw new Error("MAKEFUN_OUTPUT_DIR is not set");
-  }
-
-  // Prove we resolve paths from this file, not from the working directory.
-  void fileURLToPath(import.meta.url);
-
+function publishLine(text: string): void {
   mkdirSync(outDir, { recursive: true });
-
-  const outFile = join(outDir, "entry.txt");
-  writeFileSync(outFile, EXCUSE, "utf8");
-  safeChmod(outFile, 0o644);
+  const target = join(outDir, "entry.txt");
+  writeFileSync(target, text, "utf8");
+  try {
+    chmodSync(target, 0o644);
+  } catch {
+    // File permissions are best-effort; the entry is already on disk.
+  }
 }
 
-main();
+publishLine(punchline);
