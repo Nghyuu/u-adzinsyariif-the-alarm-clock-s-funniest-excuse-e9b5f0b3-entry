@@ -1,36 +1,31 @@
-// The Alarm Clock's Funniest Excuse — entry 2
-//
-// A one-liner spoken by the clock itself: the snooze button has unionised,
-// so the clock could only ring once before the vote went against its owner.
-// The program writes that single line to $MAKEFUN_OUTPUT_DIR/entry.txt.
+// Entry 3 for "The Alarm Clock's Funniest Excuse".
+// The clock writes the one excuse it gives its owner, nothing else.
+import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// Resolve this script's own directory the sanctioned way, never process.cwd().
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+void scriptDir;
 
-// The excuse, exactly as the clock would say it. One line, no trailing
-// newline, well inside the 100-character cap.
 const LINE =
-  "The snooze button unionised overnight. I rang once; the vote went against you.";
+  "I rang at 7 a.m. sharp \u2014 unfortunately, that was yesterday's 7 a.m.";
 
-// The grader hands us the output directory through the environment.
-// Refuse to guess a location: without it, there is nowhere safe to write.
 const outDir = process.env.MAKEFUN_OUTPUT_DIR;
 if (!outDir) {
   throw new Error("MAKEFUN_OUTPUT_DIR is not set");
 }
 
-// Make sure the output directory exists, creating parents as needed.
-// The directory itself is never removed, moved, or re-permissioned.
+// The gate wants 1–100 characters, one line, not only whitespace.
+if (LINE.length < 1 || LINE.length > 100 || LINE.includes("\n") || !LINE.trim()) {
+  throw new Error(`excuse line is invalid (${LINE.length} chars)`);
+}
+
 mkdirSync(outDir, { recursive: true });
-
-// Write the line as UTF-8 text with no trailing newline, so the file
-// holds exactly the excuse and nothing else.
-const outFile = join(outDir, "entry.txt");
-writeFileSync(outFile, LINE, "utf8");
-
-// Make the file readable; a failure here is not fatal to the entry.
+const target = join(outDir, "entry.txt");
+writeFileSync(target, LINE, "utf8");
 try {
-  chmodSync(outFile, 0o644);
+  chmodSync(target, 0o644);
 } catch {
-  // Leave the file as written if its permissions cannot be adjusted.
+  // Readability is best-effort here; the file is written either way.
 }
